@@ -86,7 +86,7 @@ td.num { white-space: nowrap; }
   table.stack thead { display: none; }
   table.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); grid-auto-flow: dense; gap: 4px 16px; padding: 14px; border-top: 1px solid var(--paper-deep); }
   table.stack td { display: block; padding: 0; border: 0; text-align: left; }
-  table.stack td.r { text-align: right; }
+  table.stack td.r, table.stack td.end { text-align: right; }
   table.stack td.total { grid-area: 1 / 2; }
   table.stack td.items, table.stack td:last-child { grid-column: 1 / -1; }
   table.stack td:first-child { color: var(--ink-soft); }
