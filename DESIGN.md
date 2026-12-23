@@ -258,6 +258,9 @@ App top bar on deep paper: Anton wordmark in wine, bold 15px links with paper ho
 ### Pills
 26px, 14px bold, square. Paid: navy fill. Pending: 2px wine inset ring with wine text.
 
+### Pop-up
+A flat raised-paper dialog up to 480px, 32px padding, Anton title in wine and one wine button, over a navy veil at 60%. No shadow.
+
 ### Ledger
 A raised-paper line that reads as a sum ("Vendido - material = X para tu viaje"), with the result in 64px Anton wine (48px on phones).
 
