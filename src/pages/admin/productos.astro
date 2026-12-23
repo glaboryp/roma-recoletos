@@ -18,7 +18,7 @@ if (Astro.request.method === 'POST') {
   const current = id ? await one<Product>('select * from products where id = $1', [id]) : undefined;
   const files = (f.getAll('photos') as File[]).filter((file) => file.size > 0);
   const remove = f.getAll('remove').map(String);
-  // One row per variant, in form order: v-name-N, v-orig-N (name before editing), v-file-N, v-stock-N, v-del-N.
+  // One row per variant, in form order: v-name-N, v-orig-N (name before editing), v-file-N, v-stock-N, v-cost-N, v-del-N.
   const rows = [...f.keys()].filter((k) => k.startsWith('v-name-')).map((k) => k.slice(7))
     .sort((a, b) => Number(a) - Number(b))
     .map((i) => {
@@ -28,6 +28,7 @@ if (Astro.request.method === 'POST') {
         orig: String(f.get(`v-orig-${i}`) ?? ''),
         file: file instanceof File && file.size > 0 ? file : null,
         stock: String(f.get(`v-stock-${i}`) ?? '').trim(),
+        cost: String(f.get(`v-cost-${i}`) ?? '').trim(),
         del: f.get(`v-del-${i}`) === 'on',
       };
     })
@@ -47,6 +48,7 @@ if (Astro.request.method === 'POST') {
   else if (unnamed) error = 'Hay una variante sin nombre: escríbelo o quita esa fila.';
   else if (new Set(variants).size !== variants.length) error = 'Hay dos variantes con el mismo nombre.';
   else if (rows.some((r) => r.stock && !/^\d+$/.test(r.stock))) error = 'Las existencias tienen que ser un número entero (0 o más), o vacías si siempre hay.';
+  else if (rows.some((r) => r.cost && parseEuros(r.cost) === null)) error = 'Revisa el coste de las variantes: un número en euros, por ejemplo 1,5, o vacío para usar el general.';
   else if (withoutPhoto) error = `La variante «${withoutPhoto.name}» necesita una foto de detalle.`;
   else if (allFiles.some((file) => !file.type.startsWith('image/') || file.size > 4_000_000)) error = 'Las fotos tienen que ser imágenes de menos de 4 MB.';
   else if (allFiles.length && !process.env.BLOB_READ_WRITE_TOKEN) error = 'Falta conectar Vercel Blob (BLOB_READ_WRITE_TOKEN) para poder subir fotos.';
@@ -66,10 +68,11 @@ if (Astro.request.method === 'POST') {
       if (src) variantImages[r.name] = src;
     }
     const variantStock = Object.fromEntries(rows.filter((r) => r.stock).map((r) => [r.name, Number(r.stock)]));
-    const params = [name, String(f.get('description') ?? '').trim(), JSON.stringify(tiers), cost, variants, images, f.get('active') === 'on', JSON.stringify(variantImages), JSON.stringify(variantStock)];
+    const variantCosts = Object.fromEntries(rows.filter((r) => r.cost).map((r) => [r.name, parseEuros(r.cost)]));
+    const params = [name, String(f.get('description') ?? '').trim(), JSON.stringify(tiers), cost, variants, images, f.get('active') === 'on', JSON.stringify(variantImages), JSON.stringify(variantStock), JSON.stringify(variantCosts)];
     const row = id
-      ? await one<{ id: number }>('update products set name=$1, description=$2, tiers=$3, cost_cents=$4, variants=$5, images=$6, active=$7, variant_images=$8, variant_stock=$9 where id=$10 returning id', [...params, id])
-      : await one<{ id: number }>('insert into products (name, description, tiers, cost_cents, variants, images, active, variant_images, variant_stock, position) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,(select coalesce(max(position),0)+1 from products)) returning id', params);
+      ? await one<{ id: number }>('update products set name=$1, description=$2, tiers=$3, cost_cents=$4, variants=$5, images=$6, active=$7, variant_images=$8, variant_stock=$9, variant_costs=$10 where id=$11 returning id', [...params, id])
+      : await one<{ id: number }>('insert into products (name, description, tiers, cost_cents, variants, images, active, variant_images, variant_stock, variant_costs, position) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,(select coalesce(max(position),0)+1 from products)) returning id', params);
     return Astro.redirect(`/admin/productos?ok=${row!.id}#p${row!.id}`, 303);
   }
   saved = null;
@@ -90,7 +93,7 @@ const products = await q<Product>('select * from products order by position, id'
 
   {products.map((p) => (
     <section class="block" aria-labelledby={`h${p.id}`}>
-      <h2 id={`h${p.id}`}>{p.name} <span class="muted">· {formatTiers(p.tiers)} · coste {euros(p.cost_cents)}{!p.active && ' · oculto'}</span></h2>
+      <h2 id={`h${p.id}`}>{p.name} <span class="muted">· {formatTiers(p.tiers)} · coste {euros(p.cost_cents)}{Object.keys(p.variant_costs).length > 0 && ' (varía según la variante)'}{!p.active && ' · oculto'}</span></h2>
       <ProductForm product={p} />
     </section>
   ))}

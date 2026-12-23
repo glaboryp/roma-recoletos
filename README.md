@@ -41,5 +41,6 @@ Las vendedoras y los pedidos del formulario de Google se cargan desde `scripts/p
 
 - Solo pueden entrar los correos dados de alta en *Personas*; con rol *Gestión* ven todo, con *Vendedora* solo lo suyo.
 - Precios por cantidad en formato `1x9, 2x16`: el total coge la combinación más barata sumando todas las variantes del mismo producto.
+- El coste por unidad del producto vale para todas sus variantes, salvo las que tengan el suyo propio.
 - Cada pedido guarda su total y su coste al hacerse; cambiar precios o costes solo afecta a pedidos nuevos.
 - Las variantes con foto de detalle están en `src/assets/muestras/<variante>.webp`; las nuevas usan la primera foto del producto.
