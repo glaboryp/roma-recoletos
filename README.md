@@ -6,6 +6,8 @@ Tienda de fajines y calcetines para el viaje de Semana Santa 2027 del centro uni
 - `/panel` cada vendedora ve sus pedidos, lo vendido, el material y lo que le queda para el viaje, y su enlace para WhatsApp (`/?de=<id>` deja elegida a la vendedora).
 - `/admin` gestión: totales por vendedora, marcar cada pedido como pagado a Tere (el número de la web) o fuera (efectivo o a otra persona), borrar pedidos, número de Bizum. `/admin/productos` y `/admin/personas` para editar productos y dar de alta Gmails.
 
+Los días 1 y 15 a las 10:00 cada vendedora con pedidos sin entregar recibe un correo con ellos (`vercel.json` llama a `/api/resumen`). Para mandarlo en otro momento: `vercel schedules invoke resumen-pedidos`.
+
 Astro (SSR en Vercel) + Neon Postgres + Better Auth (Google) + Vercel Blob para las fotos subidas.
 
 ## Desarrollo
@@ -28,7 +30,7 @@ Las vendedoras y los pedidos del formulario de Google se cargan desde `scripts/p
 1. **Vercel**: importa el repo. En *Storage* añade **Neon** (crea `DATABASE_URL`) y **Blob** (crea `BLOB_READ_WRITE_TOKEN`).
 2. **Google**: en Google Cloud Console → *APIs y servicios* → *Credenciales*, crea un *ID de cliente OAuth* de tipo aplicación web con la URI de redirección
    `https://TU-DOMINIO/api/auth/callback/google` (y `http://localhost:4321/api/auth/callback/google` para local). En la pantalla de consentimiento, publica la app: mientras esté en *Testing* solo pueden entrar los usuarios de prueba que añadas allí.
-3. **Variables en Vercel**: `BETTER_AUTH_URL` (la URL pública), `BETTER_AUTH_SECRET` (`openssl rand -hex 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+3. **Variables en Vercel**: `BETTER_AUTH_URL` (la URL pública), `BETTER_AUTH_SECRET` (`openssl rand -hex 32`), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `CRON_SECRET` (`openssl rand -hex 32`).
 4. **Base de datos**: desde tu ordenador, con `scripts/pedidos-formulario.json` en su sitio, ejecuta una vez:
    ```sh
    vercel env pull .env.production.local --environment=production

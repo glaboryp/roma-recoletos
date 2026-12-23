@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sellerNotice, soldOutNotice } from './mail.ts';
+import { pendingNotice, sellerNotice, soldOutNotice } from './mail.ts';
 
 test('seller notice lists the order and how to reach the buyer', () => {
   const { subject, text } = sellerNotice({
@@ -22,4 +22,19 @@ test('sold-out notice names each variant and where to restock', () => {
   assert.equal(subject, 'Agotado: Fajín (Flores azules)');
   assert.ok(text.includes('· Fajín (Flores azules)'));
   assert.ok(text.includes('https://x/admin/productos'));
+});
+
+test('pending notice splits paid from unpaid orders and leaves out empty blocks', () => {
+  const order = (buyer_name: string, paid: boolean, buyer_phone: string | null = '600111222') =>
+    ({ buyer_name, buyer_phone, paid, total_cents: 1400, items: [{ product: 'Fajín', variant: 'Flores crema', qty: 1 }] });
+  const both = pendingNotice('Mar Luján', [order('Clara', true), order('Marta', false), order('Rosa', true, null)], 'https://x/panel');
+  assert.equal(both.subject, 'Tienes 3 pedidos sin entregar');
+  const [paid, unpaid] = both.text.split('SIN PAGAR (1):');
+  assert.ok(paid.includes('¡Hola, Mar!') && paid.includes('FALTA ENTREGARLOS (2):'));
+  assert.ok(paid.includes('· Clara · 600111222 · 1 × Fajín flores crema · 14 €') && paid.includes('· Rosa · 1 × Fajín'));
+  assert.ok(unpaid.includes('· Marta') && unpaid.includes('Tere Cuchet') && unpaid.includes('https://x/panel'));
+
+  const onlyPaid = pendingNotice('Mar Luján', [order('Clara', true)], 'https://x/panel');
+  assert.equal(onlyPaid.subject, 'Tienes 1 pedido sin entregar');
+  assert.ok(!onlyPaid.text.includes('SIN PAGAR'));
 });
