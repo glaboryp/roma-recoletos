@@ -145,7 +145,7 @@ const bySeller = people
                   {o.buyer_phone && <a class="sub" href={`tel:${o.buyer_phone}`}>{o.buyer_phone}</a>}
                   {o.buyer_email && <span class="sub">{o.buyer_email}</span>}
                 </td>
-                <td>{o.seller_name}</td>
+                <td class="end">{o.seller_name}</td>
                 <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
                 <td class="r total"><strong>{euros(o.total_cents)}</strong><span class="sub">material {euros(o.cost_cents)}</span></td>
                 <td>
@@ -158,7 +158,7 @@ const bySeller = people
                     {o.paid && <button class="linkish" name="paid" value="no">Deshacer</button>}
                   </form>
                 </td>
-                <td>{o.delivered ? <span class="pill ok">Entregado</span> : <span class="pill wait">Sin entregar</span>}</td>
+                <td class="end">{o.delivered ? <span class="pill ok">Entregado</span> : <span class="pill wait">Sin entregar</span>}</td>
                 <td class="r">
                   <form method="post" class="inline" data-confirm={`¿Borrar el pedido de ${o.buyer_name}? No se puede deshacer.`}>
                     <input type="hidden" name="action" value="delete" />
