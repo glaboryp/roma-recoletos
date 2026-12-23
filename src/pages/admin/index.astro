@@ -8,7 +8,10 @@ if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
   const action = f.get('action');
   const id = String(f.get('id') ?? '');
-  if (action === 'paid' && isUuid(id)) await q('update orders set paid = $2 where id = $1', [id, f.get('paid') === 'true']);
+  const paid = String(f.get('paid'));
+  if (action === 'paid' && isUuid(id) && ['no', 'tere', 'fuera'].includes(paid)) {
+    await q('update orders set paid = $2, paid_outside = $3 where id = $1', [id, paid !== 'no', paid === 'fuera']);
+  }
   if (action === 'delete' && isUuid(id)) {
     await tx(async (c) => {
       // A deleted order gives its units back to the variants that keep count.
@@ -35,7 +38,7 @@ const producto = Astro.url.searchParams.get('producto') ?? '';
 const all = await listOrders();
 const orders = all.filter((o) =>
   (!de || String(o.seller_id) === de) &&
-  (estado === 'pendientes' ? !o.paid : estado === 'pagados' ? o.paid : true) &&
+  (estado === 'pendientes' ? !o.paid : estado === 'tere' ? o.paid && !o.paid_outside : estado === 'fuera' ? o.paid && o.paid_outside : true) &&
   (!producto || o.items.some((i) => i.product === producto)));
 const products = await q<{ name: string }>('select name from products order by name');
 const people = await q<Person>('select * from people order by name');
@@ -43,6 +46,7 @@ const bizum = await setting('bizum');
 
 const sum = (list: typeof all, k: 'total_cents' | 'cost_cents') => list.reduce((s, o) => s + o[k], 0);
 const unpaid = all.filter((o) => !o.paid);
+const tere = all.filter((o) => o.paid && !o.paid_outside);
 const bySeller = people
   .map((p) => {
     const mine = all.filter((o) => o.seller_id === p.id);
@@ -56,7 +60,7 @@ const bySeller = people
     <div>
       <h1>Pedidos</h1>
       <p class="finding">
-        {unpaid.length ? `Faltan ${euros(sum(unpaid, 'total_cents'))} de Bizum en ${unpaid.length} ${unpaid.length === 1 ? 'pedido' : 'pedidos'}.` : 'Todos los Bizum han llegado.'}
+        {unpaid.length ? `Faltan ${euros(sum(unpaid, 'total_cents'))} por pagar en ${unpaid.length} ${unpaid.length === 1 ? 'pedido' : 'pedidos'}.` : 'Todos los pedidos están pagados.'}
       </p>
     </div>
     <form method="post" class="toolbar">
@@ -73,13 +77,14 @@ const bySeller = people
   <p class="ledger">
     <span>Vendido <b>{euros(sum(all, 'total_cents'))}</b></span> <span>− material <b>{euros(sum(all, 'cost_cents'))}</b></span>
     <span class="net">lleváis <strong>{euros(sum(all, 'total_cents') - sum(all, 'cost_cents'))}</strong> ganados para el viaje</span>
+    <span class="account">Cuenta Tere <b>{euros(sum(tere, 'total_cents'))}</b> ({euros(sum(tere, 'cost_cents'))} de material + {euros(sum(tere, 'total_cents') - sum(tere, 'cost_cents'))} para niñas)</span>
   </p>
 
   <section class="block" aria-labelledby="sellers-h">
     <h2 id="sellers-h">Por vendedora</h2>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Vendedora</th><th class="r">Pedidos</th><th class="r">Vendido</th><th class="r">Material</th><th class="r">Para su viaje</th><th class="r">Bizum pendiente</th></tr></thead>
+        <thead><tr><th>Vendedora</th><th class="r">Pedidos</th><th class="r">Vendido</th><th class="r">Material</th><th class="r">Para su viaje</th><th class="r">Sin pagar</th></tr></thead>
         <tbody>
           {bySeller.map((p) => (
             <tr>
@@ -107,11 +112,12 @@ const bySeller = people
         </select>
       </label>
       <label class="field">
-        <span>Bizum</span>
+        <span>Pago</span>
         <select class="input" name="estado">
           <option value="">Todos</option>
           <option value="pendientes" selected={estado === 'pendientes'}>Pendientes</option>
-          <option value="pagados" selected={estado === 'pagados'}>Pagados</option>
+          <option value="tere" selected={estado === 'tere'}>Pagado Tere</option>
+          <option value="fuera" selected={estado === 'fuera'}>Pagado fuera</option>
         </select>
       </label>
       <label class="field">
@@ -129,7 +135,7 @@ const bySeller = people
     ) : (
       <div class="table-wrap">
         <table class="stack">
-          <thead><tr><th>Fecha</th><th>Quién</th><th>De parte de</th><th>Qué</th><th class="r">Total</th><th>Bizum</th><th>Entrega</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Quién</th><th>De parte de</th><th>Qué</th><th class="r">Total</th><th>Pago</th><th>Entrega</th><th><span class="sr-only">Acciones</span></th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr>
@@ -146,9 +152,10 @@ const bySeller = people
                   <form method="post" class="paid-form">
                     <input type="hidden" name="action" value="paid" />
                     <input type="hidden" name="id" value={o.id} />
-                    <input type="hidden" name="paid" value={String(!o.paid)} />
-                    {o.paid ? <span class="pill ok">Pagado</span> : <span class="pill wait">Pendiente</span>}
-                    <button class="linkish" type="submit">{o.paid ? 'Deshacer' : 'Marcar pagado'}</button>
+                    {o.paid ? <span class="pill ok">{o.paid_outside ? 'Pagado fuera' : 'Pagado Tere'}</span> : <span class="pill wait">Pendiente</span>}
+                    {(!o.paid || o.paid_outside) && <button class="linkish" name="paid" value="tere">{o.paid ? 'Pasar a Tere' : 'Pagado Tere'}</button>}
+                    {!(o.paid && o.paid_outside) && <button class="linkish" name="paid" value="fuera">{o.paid ? 'Pasar a fuera' : 'Pagado fuera'}</button>}
+                    {o.paid && <button class="linkish" name="paid" value="no">Deshacer</button>}
                   </form>
                 </td>
                 <td>{o.delivered ? <span class="pill ok">Entregado</span> : <span class="pill wait">Sin entregar</span>}</td>

@@ -49,6 +49,8 @@ create table if not exists order_items (
 );
 
 alter table orders add column if not exists delivered boolean not null default false;
+-- Paid in cash or to someone else instead of to the shared Bizum number; only means something when paid.
+alter table orders add column if not exists paid_outside boolean not null default false;
 
 create index if not exists orders_seller_idx on orders (seller_id);
 create index if not exists order_items_order_idx on order_items (order_id);
