@@ -21,8 +21,8 @@ export const listOrders = (where = '', params: unknown[] = []) =>
     params,
   );
 
-export const describe = (items: OrderRow['items']) =>
-  items.map((i) => `${i.qty} × ${i.product}${i.variant ? ` ${i.variant.toLowerCase()}` : ''}`).join(', ');
+export const describe = (i: OrderRow['items'][number]) =>
+  `${i.qty} × ${i.product}${i.variant ? ` ${i.variant.toLowerCase()}` : ''}`;
 
 export const shortDate = (d: Date) =>
   new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' }).format(d);

@@ -61,9 +61,9 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
               <tr>
                 <td class="num">{shortDate(o.created_at)}</td>
                 <td><strong>{o.buyer_name}</strong>{o.buyer_phone && <a class="sub" href={`tel:${o.buyer_phone}`}>{o.buyer_phone}</a>}</td>
-                <td>{describe(o.items)}{o.notes && <span class="sub">{o.notes}</span>}</td>
-                <td class="r"><strong>{euros(o.total_cents)}</strong></td>
-                <td class="r muted">{euros(o.cost_cents)}</td>
+                <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
+                <td class="r total"><strong>{euros(o.total_cents)}</strong></td>
+                <td class="r muted" data-label="material">{euros(o.cost_cents)}</td>
                 <td><DeliveredToggle id={o.id} delivered={o.delivered} /></td>
               </tr>
             ))}

@@ -140,8 +140,8 @@ const bySeller = people
                   {o.buyer_email && <span class="sub">{o.buyer_email}</span>}
                 </td>
                 <td>{o.seller_name}</td>
-                <td>{describe(o.items)}{o.notes && <span class="sub">{o.notes}</span>}</td>
-                <td class="r"><strong>{euros(o.total_cents)}</strong><span class="sub">material {euros(o.cost_cents)}</span></td>
+                <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
+                <td class="r total"><strong>{euros(o.total_cents)}</strong><span class="sub">material {euros(o.cost_cents)}</span></td>
                 <td>
                   <form method="post" class="paid-form">
                     <input type="hidden" name="action" value="paid" />
