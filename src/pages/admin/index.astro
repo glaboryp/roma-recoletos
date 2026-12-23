@@ -160,11 +160,7 @@ const bySeller = people
                 </td>
                 <td class="end">{o.delivered ? <span class="pill ok">Entregado</span> : <span class="pill wait">Sin entregar</span>}</td>
                 <td class="r">
-                  <form method="post" class="inline" data-confirm={`¿Borrar el pedido de ${o.buyer_name}? No se puede deshacer.`}>
-                    <input type="hidden" name="action" value="delete" />
-                    <input type="hidden" name="id" value={o.id} />
-                    <button class="linkish" type="submit">Borrar</button>
-                  </form>
+                  <button class="linkish" type="button" data-delete={o.id} data-buyer={o.buyer_name}>Borrar</button>
                 </td>
               </tr>
             ))}
@@ -173,10 +169,27 @@ const bySeller = people
       </div>
     )}
   </section>
+
+  <dialog class="popup" id="delete" aria-labelledby="delete-h" closedby="any">
+    <h2 id="delete-h">¿Borrar este pedido?</h2>
+    <p>Vas a borrar el pedido de <strong id="delete-buyer"></strong>. No se puede deshacer.</p>
+    <form method="post" class="toolbar">
+      <input type="hidden" name="action" value="delete" />
+      <input type="hidden" name="id" />
+      <button class="btn" type="submit">Borrar</button>
+      <button class="btn ghost" type="button" autofocus>Cancelar</button>
+    </form>
+  </dialog>
 </App>
 
 <script>
-  document.querySelectorAll<HTMLFormElement>('form[data-confirm]').forEach((f) =>
-    f.addEventListener('submit', (e) => { if (!confirm(f.dataset.confirm!)) e.preventDefault(); }),
+  const dialog = document.querySelector<HTMLDialogElement>('#delete')!;
+  dialog.querySelector('button[type=button]')!.addEventListener('click', () => dialog.close());
+  document.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach((b) =>
+    b.addEventListener('click', () => {
+      dialog.querySelector<HTMLInputElement>('[name=id]')!.value = b.dataset.delete!;
+      document.getElementById('delete-buyer')!.textContent = b.dataset.buyer!;
+      dialog.showModal();
+    }),
   );
 </script>

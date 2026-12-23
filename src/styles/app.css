@@ -53,7 +53,6 @@ td.num { white-space: nowrap; }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .toolbar .input { min-height: 40px; padding: 6px 10px; width: auto; }
-.inline { display: inline; }
 .linkish { padding: 0; border: 0; background: none; color: var(--wine); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .row-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
 
