@@ -1,5 +1,5 @@
 export type Tier = { qty: number; cents: number };
-export type PricedProduct = { id: number; tiers: Tier[]; cost_cents: number };
+export type PricedProduct = { id: number; tiers: Tier[]; cost_cents: number; variant_costs?: Record<string, number> };
 export type Line = { product_id: number; variant: string | null; qty: number };
 
 export function priceFor(tiers: Tier[], qty: number): number {
@@ -15,10 +15,11 @@ export function orderTotals(products: PricedProduct[], lines: Line[]) {
   let total = 0;
   let cost = 0;
   for (const p of products) {
-    const qty = lines.filter((l) => l.product_id === p.id).reduce((s, l) => s + l.qty, 0);
+    const mine = lines.filter((l) => l.product_id === p.id);
+    const qty = mine.reduce((s, l) => s + l.qty, 0);
     if (!qty) continue;
     total += priceFor(p.tiers, qty);
-    cost += p.cost_cents * qty;
+    for (const l of mine) cost += (p.variant_costs?.[l.variant ?? ''] ?? p.cost_cents) * l.qty;
   }
   return { total, cost };
 }
@@ -37,6 +38,8 @@ export const euros = (cents: number) =>
 
 export const formatTiers = (tiers: Tier[]) =>
   tiers.length === 1 ? euros(tiers[0].cents) : tiers.map((t) => `${t.qty} × ${euros(t.cents)}`).join(' · ');
+
+export const eurosInput = (cents?: number) => (cents === undefined ? '' : String(cents / 100).replace('.', ','));
 
 export const parseEuros = (text: string) => {
   const n = Number(String(text).trim().replace(',', '.'));

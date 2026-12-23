@@ -1,10 +1,11 @@
 ---
 import type { Product } from '../lib/db.ts';
 import { specimen } from '../lib/muestras.ts';
+import { eurosInput } from '../lib/pricing.ts';
 
 interface Props { product?: Product }
 const { product: p } = Astro.props;
-const tiersText = p ? p.tiers.map((t) => `${t.qty}x${String(t.cents / 100).replace('.', ',')}`).join(', ') : '';
+const tiersText = p ? p.tiers.map((t) => `${t.qty}x${eurosInput(t.cents)}`).join(', ') : '';
 const id = p ? `p${p.id}` : 'nuevo';
 const variants = p?.variants ?? [];
 const fallback = p?.images[0] ?? '';
@@ -26,7 +27,7 @@ const fallback = p?.images[0] ?? '';
     </label>
     <label class="field">
       <span>Coste por unidad (€) <small>(lo que nos cuesta comprarlo)</small></span>
-      <input class="input" name="cost" required inputmode="decimal" value={p ? String(p.cost_cents / 100).replace('.', ',') : ''} placeholder="5" />
+      <input class="input" name="cost" required inputmode="decimal" value={eurosInput(p?.cost_cents)} placeholder="5" />
     </label>
   </div>
   <fieldset class="section">
@@ -57,7 +58,7 @@ const fallback = p?.images[0] ?? '';
     </label>
   </fieldset>
   <fieldset class="section variants" data-variants>
-    <legend>Variantes <small>(colores o estampados, cada uno con su foto de detalle; ninguna si el producto no tiene. Deja las existencias vacías si siempre hay)</small></legend>
+    <legend>Variantes <small>(colores o estampados, cada uno con su foto de detalle; ninguna si el producto no tiene. Deja las existencias vacías si siempre hay, y el coste vacío para usar el general de arriba)</small></legend>
     {variants.map((v, i) => (
       <div class="variant-row">
         <img src={specimen(v, fallback, p?.variant_images)} alt="" width="64" height="80" />
@@ -65,6 +66,7 @@ const fallback = p?.images[0] ?? '';
         <label class="field"><span>Nombre</span><input class="input" name={`v-name-${i}`} value={v} required /></label>
         <label class="field"><span>Cambiar foto de detalle</span><input class="input" type="file" name={`v-file-${i}`} accept="image/*" data-shrink /></label>
         <label class="field"><span>Existencias</span><input class="input" type="number" min="0" step="1" inputmode="numeric" name={`v-stock-${i}`} value={p?.variant_stock[v] ?? ''} placeholder="Sin límite" /></label>
+        <label class="field"><span>Coste (€)</span><input class="input" inputmode="decimal" name={`v-cost-${i}`} value={eurosInput(p?.variant_costs[v])} placeholder="General" /></label>
         <div class="variant-checks">
           <label class="check"><input type="checkbox" name={`v-del-${i}`} /> Quitar variante</label>
         </div>
@@ -76,6 +78,7 @@ const fallback = p?.images[0] ?? '';
         <label class="field"><span>Nombre</span><input class="input" name="v-name-__i__" placeholder="Por ejemplo: Rayas azules" required /></label>
         <label class="field"><span>Foto de detalle</span><input class="input" type="file" name="v-file-__i__" accept="image/*" data-shrink required /></label>
         <label class="field"><span>Existencias</span><input class="input" type="number" min="0" step="1" inputmode="numeric" name="v-stock-__i__" placeholder="Sin límite" /></label>
+        <label class="field"><span>Coste (€)</span><input class="input" inputmode="decimal" name="v-cost-__i__" placeholder="General" /></label>
         <div class="variant-checks"><button class="linkish" type="button" data-remove-row>Quitar</button></div>
       </div>
     </template>
