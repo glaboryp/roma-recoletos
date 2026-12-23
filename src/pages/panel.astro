@@ -12,7 +12,7 @@ if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
   const id = String(f.get('id') ?? '');
   if (f.get('action') === 'delivered' && isUuid(id)) {
-    await q('update orders set delivered = $2 where id = $1 and seller_id = $3', [id, f.get('delivered') === 'true', me.id]);
+    await q('update orders set delivered = $2 where id = $1 and seller_id = $3 and (paid or not $2)', [id, f.get('delivered') === 'true', me.id]);
   }
   return Astro.redirect('/panel', 303);
 }
@@ -64,7 +64,7 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
                 <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
                 <td class="r total"><strong>{euros(o.total_cents)}</strong></td>
                 <td class="r muted" data-label="material">{euros(o.cost_cents)}</td>
-                <td><DeliveredToggle id={o.id} delivered={o.delivered} /></td>
+                <td><DeliveredToggle id={o.id} delivered={o.delivered} paid={o.paid} buyer={o.buyer_name} /></td>
               </tr>
             ))}
           </tbody>
@@ -72,9 +72,25 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
       </div>
     )}
   </section>
+
+  <dialog class="popup" id="unpaid" aria-labelledby="unpaid-h" closedby="any">
+    <h2 id="unpaid-h">Este pedido aún no está pagado</h2>
+    <p>No puedes marcarlo como entregado hasta que conste como pagado.</p>
+    <p>Confirma con <strong id="unpaid-buyer"></strong> que lo ha pagado. Si ya lo ha hecho, díselo a Tere Cuchet para que lo marque como pagado. Después recarga esta página y podrás marcarlo como entregado.</p>
+    <button class="btn" type="button">Entendido</button>
+  </dialog>
 </App>
 
 <script>
+  const unpaid = document.querySelector<HTMLDialogElement>('#unpaid')!;
+  unpaid.querySelector('button')!.addEventListener('click', () => unpaid.close());
+  document.querySelectorAll<HTMLFormElement>('form[data-blocked]').forEach((f) =>
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('unpaid-buyer')!.textContent = f.dataset.blocked!;
+      unpaid.showModal();
+    }),
+  );
   document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
     await navigator.clipboard.writeText(b.dataset.copy!);

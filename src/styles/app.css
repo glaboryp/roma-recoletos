@@ -46,6 +46,11 @@ td strong { font-weight: 700; }
 td.num { white-space: nowrap; }
 .empty { padding: 32px; background: var(--paper-raised); }
 
+.popup { width: min(480px, 100% - 32px); padding: 32px; border: 0; background: var(--paper-raised); color: var(--ink); }
+.popup[open] { display: grid; gap: 16px; justify-items: start; }
+.popup::backdrop { background: rgb(34 48 77 / 0.6); }
+.popup h2 { font: 400 28px/1.1 var(--display); text-transform: uppercase; color: var(--wine); }
+
 .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .toolbar .input { min-height: 40px; padding: 6px 10px; width: auto; }
 .inline { display: inline; }

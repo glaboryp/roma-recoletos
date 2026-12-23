@@ -1,8 +1,8 @@
 ---
-interface Props { id: string; delivered: boolean }
-const { id, delivered } = Astro.props;
+interface Props { id: string; delivered: boolean; paid: boolean; buyer: string }
+const { id, delivered, paid, buyer } = Astro.props;
 ---
-<form method="post" class="paid-form">
+<form method="post" class="paid-form" data-blocked={!delivered && !paid ? buyer : undefined}>
   <input type="hidden" name="action" value="delivered" />
   <input type="hidden" name="id" value={id} />
   <input type="hidden" name="delivered" value={String(!delivered)} />
