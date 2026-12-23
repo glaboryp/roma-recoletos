@@ -49,36 +49,62 @@ export function soldOutNotice(items: { product: string; variant: string }[], adm
 
 type PendingOrder = Pick<OrderRow, 'buyer_name' | 'buyer_phone' | 'items' | 'total_cents' | 'paid'>;
 
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
 export function pendingNotice(seller: string, orders: PendingOrder[], panelUrl: string) {
-  const block = (title: string, list: PendingOrder[], hint: string[] = []) =>
-    list.length
-      ? [
-          `${title} (${list.length}):`,
-          ...list.map((o) => `· ${[o.buyer_name, o.buyer_phone, o.items.map(describe).join(', '), euros(o.total_cents)].filter(Boolean).join(' · ')}`),
-          ...hint,
-          '',
-        ]
-      : [];
+  const name = seller.split(' ')[0];
+  const sections = [
+    { title: 'Ya pagados, falta entregarlos', color: '#22304d', hint: '', list: orders.filter((o) => o.paid) },
+    {
+      title: 'Sin pagar', color: '#6b1517', list: orders.filter((o) => !o.paid),
+      hint: 'Pregunta a quien lo compró si ya ha pagado. Si es así, díselo a Tere Cuchet para que lo marque como pagado.',
+    },
+  ].filter((s) => s.list.length);
+  const line = '────────────────────';
   return {
     subject: `Tienes ${orders.length} ${orders.length === 1 ? 'pedido' : 'pedidos'} sin entregar`,
     text: [
-      `¡Hola, ${seller.split(' ')[0]}!`,
+      `¡Hola, ${name}!`,
       '',
-      'Así van tus pedidos:',
+      'Estos son tus pedidos sin entregar:',
       '',
-      ...block('YA PAGADOS, FALTA ENTREGARLOS', orders.filter((o) => o.paid)),
-      ...block('SIN PAGAR', orders.filter((o) => !o.paid), [
-        'Pregunta a quien lo compró si ya ha pagado. Si es así, díselo a Tere Cuchet para que lo marque como pagado.',
+      ...sections.flatMap((s) => [
+        line,
+        `${s.title.toUpperCase()} (${s.list.length})`,
+        ...(s.hint ? [s.hint] : []),
+        '',
+        ...s.list.flatMap((o) => [
+          `${o.buyer_name} · ${euros(o.total_cents)}`,
+          ...(o.buyer_phone ? [o.buyer_phone] : []),
+          ...o.items.map((i) => `· ${describe(i)}`),
+          '',
+        ]),
       ]),
+      line,
       `Si ya has entregado alguno, márcalo en tus ventas: ${panelUrl}`,
       '',
       '¡Rumbo a Roma!',
     ].join('\n'),
+    // Mail apps drop stylesheets and web fonts, so the site's colours go inline.
+    html: `<div style="background:#f3e5cf;padding:24px 12px;font:16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><div style="max-width:520px;margin:0 auto">
+<p style="margin:0 0 16px;font:bold 28px/1.1 Anton,Arial,sans-serif;text-transform:uppercase;color:#6b1517">¡Rumbo a Roma!</p>
+<p style="margin:0 0 24px">¡Hola, <b>${esc(name)}</b>!<br>Estos son tus pedidos sin entregar.</p>
+${sections.map((s) => `<p style="margin:0 0 10px;padding:8px 16px;background:${s.color};color:#f3e5cf;font-weight:bold">${s.title} (${s.list.length})</p>
+${s.hint && `<p style="margin:0 0 12px">${s.hint}</p>`}
+${s.list.map((o) => `<div style="margin:0 0 10px;padding:14px 16px;background:#faf2e4">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font:bold 16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><tr><td>${esc(o.buyer_name)}</td><td align="right" valign="top" style="padding-left:12px;white-space:nowrap">${euros(o.total_cents)}</td></tr></table>
+${o.buyer_phone ? `<a href="tel:${esc(o.buyer_phone)}" style="color:#4a5573">${esc(o.buyer_phone)}</a>` : ''}
+${o.items.map((i) => `<div>${esc(describe(i))}</div>`).join('')}
+</div>`).join('\n')}
+<div style="height:16px"></div>`).join('\n')}
+<p style="margin:0 0 16px">Si ya has entregado alguno, márcalo en tus ventas:</p>
+<a href="${esc(panelUrl)}" style="display:inline-block;padding:12px 24px;background:#6b1517;color:#f3e5cf;font-weight:bold;text-decoration:none">Ver mis ventas</a>
+</div></div>`,
   };
 }
 
 // Sends through the Recoletos Gmail account; without credentials (local dev) it does nothing. Tells whether it was sent.
-async function send(to: string[], mail: { subject: string; text: string }, what: string) {
+async function send(to: string[], mail: { subject: string; text: string; html?: string }, what: string) {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '');
   if (!user || !pass || !to.length) return false;

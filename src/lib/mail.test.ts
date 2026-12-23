@@ -29,10 +29,13 @@ test('pending notice splits paid from unpaid orders and leaves out empty blocks'
     ({ buyer_name, buyer_phone, paid, total_cents: 1400, items: [{ product: 'Fajín', variant: 'Flores crema', qty: 1 }] });
   const both = pendingNotice('Mar Luján', [order('Clara', true), order('Marta', false), order('Rosa', true, null)], 'https://x/panel');
   assert.equal(both.subject, 'Tienes 3 pedidos sin entregar');
-  const [paid, unpaid] = both.text.split('SIN PAGAR (1):');
-  assert.ok(paid.includes('¡Hola, Mar!') && paid.includes('FALTA ENTREGARLOS (2):'));
-  assert.ok(paid.includes('· Clara · 600111222 · 1 × Fajín flores crema · 14 €') && paid.includes('· Rosa · 1 × Fajín'));
-  assert.ok(unpaid.includes('· Marta') && unpaid.includes('Tere Cuchet') && unpaid.includes('https://x/panel'));
+  const [paid, unpaid] = both.text.split('SIN PAGAR (1)');
+  assert.ok(paid.includes('¡Hola, Mar!') && paid.includes('FALTA ENTREGARLOS (2)'));
+  assert.ok(paid.includes('\nClara · 14 €\n600111222\n· 1 × Fajín flores crema\n\n') && paid.includes('\nRosa · 14 €\n· 1 × Fajín'));
+  assert.ok(unpaid.includes('\nMarta · 14 €') && unpaid.includes('Tere Cuchet') && unpaid.includes('https://x/panel'));
+
+  const { html } = pendingNotice('Mar Luján', [order('Eva <b>&', false)], 'https://x/panel');
+  assert.ok(html.includes('Eva &#60;b&#62;&#38;') && html.includes('href="https://x/panel"') && !html.includes('Ya pagados'));
 
   const onlyPaid = pendingNotice('Mar Luján', [order('Clara', true)], 'https://x/panel');
   assert.equal(onlyPaid.subject, 'Tienes 1 pedido sin entregar');
