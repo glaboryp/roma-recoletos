@@ -129,7 +129,7 @@ const bySeller = people
     ) : (
       <div class="table-wrap">
         <table class="stack">
-          <thead><tr><th>Fecha</th><th>Quién</th><th>De parte de</th><th>Qué</th><th class="r">Total</th><th>Bizum</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Quién</th><th>De parte de</th><th>Qué</th><th class="r">Total</th><th>Bizum</th><th>Entrega</th><th><span class="sr-only">Acciones</span></th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr>
@@ -151,6 +151,7 @@ const bySeller = people
                     <button class="linkish" type="submit">{o.paid ? 'Deshacer' : 'Marcar pagado'}</button>
                   </form>
                 </td>
+                <td>{o.delivered ? <span class="pill ok">Entregado</span> : <span class="pill wait">Sin entregar</span>}</td>
                 <td class="r">
                   <form method="post" class="inline" data-confirm={`¿Borrar el pedido de ${o.buyer_name}? No se puede deshacer.`}>
                     <input type="hidden" name="action" value="delete" />
