@@ -26,6 +26,7 @@
 
 .ledger { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 24px 28px; background: var(--paper-raised); font-size: 20px; font-weight: 600; }
 .ledger .net { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
+.ledger .account { flex-basis: 100%; }
 .ledger b { font-weight: 800; font-variant-numeric: tabular-nums; }
 .ledger strong { font: 400 64px/1 var(--display); color: var(--wine); font-variant-numeric: tabular-nums; }
 

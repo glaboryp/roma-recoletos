@@ -4,7 +4,7 @@ Tienda de fajines y calcetines para el viaje de Semana Santa 2027 del centro uni
 
 - `/` tienda: se eligen colores y estampados (los packs se calculan solos), datos, de parte de quién vienes, y al enviar se enseña el Bizum.
 - `/panel` cada vendedora ve sus pedidos, lo vendido, el material y lo que le queda para el viaje, y su enlace para WhatsApp (`/?de=<id>` deja elegida a la vendedora).
-- `/admin` gestión: totales por vendedora, marcar Bizum recibido, borrar pedidos, número de Bizum. `/admin/productos` y `/admin/personas` para editar productos y dar de alta Gmails.
+- `/admin` gestión: totales por vendedora, marcar cada pedido como pagado a Tere (el número de la web) o fuera (efectivo o a otra persona), borrar pedidos, número de Bizum. `/admin/productos` y `/admin/personas` para editar productos y dar de alta Gmails.
 
 Astro (SSR en Vercel) + Neon Postgres + Better Auth (Google) + Vercel Blob para las fotos subidas.
 
