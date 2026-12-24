@@ -139,7 +139,7 @@ const bySeller = people
                 <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
                 <td class="r total"><strong>{euros(o.total_cents)}</strong><span class="sub">material {euros(o.cost_cents)}</span></td>
                 <td>
-                  <form method="post" class="paid-form stacked">
+                  <form method="post" class="paid-form stacked" data-stay>
                     <input type="hidden" name="action" value="paid" />
                     <input type="hidden" name="id" value={o.id} />
                     {o.paid ? <span class="pill ok">{o.paid_outside ? 'Pagado fuera' : 'Pagado Tere'}</span> : <span class="pill wait">Pendiente</span>}

@@ -98,23 +98,24 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
 <script>
   const unpaid = document.querySelector<HTMLDialogElement>('#unpaid')!;
   unpaid.querySelector('button')!.addEventListener('click', () => unpaid.close());
-  document.querySelectorAll<HTMLFormElement>('form[data-blocked]').forEach((f) =>
-    f.addEventListener('submit', (e) => {
-      e.preventDefault();
-      document.getElementById('unpaid-buyer')!.textContent = f.dataset.blocked!;
-      unpaid.showModal();
-    }),
-  );
+  // Capture: it has to run before the submit listener in App.astro, which sends the form.
+  document.addEventListener('submit', (e) => {
+    const { blocked } = (e.target as HTMLFormElement).dataset;
+    if (blocked === undefined) return;
+    e.preventDefault();
+    document.getElementById('unpaid-buyer')!.textContent = blocked;
+    unpaid.showModal();
+  }, true);
   const paid = document.querySelector<HTMLDialogElement>('#paid')!;
   paid.querySelector('button')!.addEventListener('click', () => paid.close());
-  document.querySelectorAll<HTMLButtonElement>('[data-paid]').forEach((b) =>
-    b.addEventListener('click', () => {
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-paid], [data-copy]');
+    if (!b) return;
+    if (b.dataset.paid !== undefined) {
       document.getElementById('paid-buyer')!.textContent = b.dataset.buyer!;
       paid.showModal();
-    }),
-  );
-  document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {
-    const b = e.currentTarget as HTMLButtonElement;
+      return;
+    }
     await navigator.clipboard.writeText(b.dataset.copy!);
     b.textContent = 'Copiado';
     setTimeout(() => (b.textContent = 'Copiar enlace'), 2000);
