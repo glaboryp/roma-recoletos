@@ -50,6 +50,33 @@ const links = [
         document.querySelector('main')!.toggleAttribute('aria-busy', on);
       };
 
+      // Sends a [data-stay] form and shows the updated page in place, keeping the scroll. Dialogs stay: page scripts hold on to them.
+      const save = async (f: HTMLFormElement, button: HTMLButtonElement | null) => {
+        const main = document.querySelector('main')!;
+        const data = new FormData(f);
+        if (button?.name) data.set(button.name, button.value);
+        document.body.classList.add('saving');
+        busy(true);
+        try {
+          const res = await fetch(location.href, { method: 'POST', body: data });
+          if (!res.ok || new URL(res.url).pathname !== location.pathname) throw new Error(`${res.status} ${res.url}`);
+          const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+          f.closest('dialog')?.close();
+          const top = scrollY;
+          main.querySelectorAll(':scope > :not(dialog)').forEach((el) => el.remove());
+          main.prepend(...page.querySelectorAll('main > :not(dialog)'));
+          scrollTo({ top, behavior: 'instant' });
+          main.querySelector(`form [name=id][value="${data.get('id')}"]`)?.closest('form')!.querySelector('button')!.focus({ preventScroll: true });
+          busy(false);
+        } catch {
+          // Expired session, server error or no connection: send it the normal way, so the browser shows what happened.
+          f.removeAttribute('data-stay');
+          f.requestSubmit(button);
+        } finally {
+          document.body.classList.remove('saving');
+        }
+      };
+
       document.addEventListener('click', (e) => {
         const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
         if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) return;
@@ -66,6 +93,11 @@ const links = [
           const url = new URL(f.action);
           url.search = new URLSearchParams(new FormData(f) as unknown as Record<string, string>).toString();
           if (url.href === location.href) return;
+        }
+        if (f.hasAttribute('data-stay')) {
+          e.preventDefault();
+          save(f, e.submitter as HTMLButtonElement | null);
+          return;
         }
         busy(true);
       });
