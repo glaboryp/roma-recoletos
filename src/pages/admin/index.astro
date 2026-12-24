@@ -1,7 +1,8 @@
 ---
 import App from '../../layouts/App.astro';
-import { q, tx, setting, type Person } from '../../lib/db.ts';
-import { listOrders, describe, shortDate, isUuid } from '../../lib/orders.ts';
+import DeleteDialog from '../../components/DeleteDialog.astro';
+import { q, setting, type Person } from '../../lib/db.ts';
+import { listOrders, deleteOrder, describe, shortDate, isUuid } from '../../lib/orders.ts';
 import { euros } from '../../lib/pricing.ts';
 
 if (Astro.request.method === 'POST') {
@@ -13,18 +14,7 @@ if (Astro.request.method === 'POST') {
     await q('update orders set paid = $2, paid_outside = $3 where id = $1', [id, paid !== 'no', paid === 'fuera']);
   }
   if (action === 'delete' && isUuid(id)) {
-    await tx(async (c) => {
-      // A deleted order gives its units back to the variants that keep count.
-      const { rows } = await c.query('delete from order_items where order_id = $1 returning product_id, variant, qty', [id]);
-      for (const i of rows) {
-        await c.query(
-          `update products set variant_stock = jsonb_set(variant_stock, array[$2::text], to_jsonb((variant_stock->>$2)::int + $3))
-           where id = $1 and variant_stock ? $2`,
-          [i.product_id, i.variant, i.qty],
-        );
-      }
-      await c.query('delete from orders where id = $1', [id]);
-    });
+    await deleteOrder(id);
   }
   if (action === 'bizum') {
     await q(`insert into settings (key, value) values ('bizum', $1) on conflict (key) do update set value = excluded.value`, [String(f.get('bizum') ?? '').trim().slice(0, 40)]);
@@ -170,26 +160,5 @@ const bySeller = people
     )}
   </section>
 
-  <dialog class="popup" id="delete" aria-labelledby="delete-h" closedby="any">
-    <h2 id="delete-h">¿Borrar este pedido?</h2>
-    <p>Vas a borrar el pedido de <strong id="delete-buyer"></strong>. No se puede deshacer.</p>
-    <form method="post" class="toolbar">
-      <input type="hidden" name="action" value="delete" />
-      <input type="hidden" name="id" />
-      <button class="btn" type="submit">Borrar</button>
-      <button class="btn ghost" type="button" autofocus>Cancelar</button>
-    </form>
-  </dialog>
+  <DeleteDialog />
 </App>
-
-<script>
-  const dialog = document.querySelector<HTMLDialogElement>('#delete')!;
-  dialog.querySelector('button[type=button]')!.addEventListener('click', () => dialog.close());
-  document.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach((b) =>
-    b.addEventListener('click', () => {
-      dialog.querySelector<HTMLInputElement>('[name=id]')!.value = b.dataset.delete!;
-      document.getElementById('delete-buyer')!.textContent = b.dataset.buyer!;
-      dialog.showModal();
-    }),
-  );
-</script>

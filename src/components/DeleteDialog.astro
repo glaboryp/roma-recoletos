@@ -1,0 +1,22 @@
+<dialog class="popup" id="delete" aria-labelledby="delete-h" closedby="any">
+  <h2 id="delete-h">¿Borrar este pedido?</h2>
+  <p>Vas a borrar el pedido de <strong id="delete-buyer"></strong>. No se puede deshacer.</p>
+  <form method="post" class="toolbar">
+    <input type="hidden" name="action" value="delete" />
+    <input type="hidden" name="id" />
+    <button class="btn" type="submit">Borrar</button>
+    <button class="btn ghost" type="button" autofocus>Cancelar</button>
+  </form>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#delete')!;
+  dialog.querySelector('button[type=button]')!.addEventListener('click', () => dialog.close());
+  document.querySelectorAll<HTMLButtonElement>('[data-delete]').forEach((b) =>
+    b.addEventListener('click', () => {
+      dialog.querySelector<HTMLInputElement>('[name=id]')!.value = b.dataset.delete!;
+      document.getElementById('delete-buyer')!.textContent = b.dataset.buyer!;
+      dialog.showModal();
+    }),
+  );
+</script>

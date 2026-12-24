@@ -1,8 +1,9 @@
 ---
 import App from '../layouts/App.astro';
+import DeleteDialog from '../components/DeleteDialog.astro';
 import DeliveredToggle from '../components/DeliveredToggle.astro';
 import { q } from '../lib/db.ts';
-import { listOrders, describe, shortDate, isUuid } from '../lib/orders.ts';
+import { listOrders, deleteOrder, describe, shortDate, isUuid } from '../lib/orders.ts';
 import { euros } from '../lib/pricing.ts';
 
 const me = Astro.locals.person!;
@@ -14,6 +15,7 @@ if (Astro.request.method === 'POST') {
   if (f.get('action') === 'delivered' && isUuid(id)) {
     await q('update orders set delivered = $2 where id = $1 and seller_id = $3 and (paid or not $2)', [id, f.get('delivered') === 'true', me.id]);
   }
+  if (f.get('action') === 'delete' && isUuid(id)) await deleteOrder(id, me.id);
   return Astro.redirect('/panel', 303);
 }
 const orders = await listOrders('where o.seller_id = $1', [me.id]);
@@ -55,7 +57,7 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
     ) : (
       <div class="table-wrap">
         <table class="stack">
-          <thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th class="r">Total</th><th class="r">Material</th><th>Entrega</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Quién</th><th>Qué</th><th class="r">Total</th><th class="r">Material</th><th>Entrega</th><th><span class="sr-only">Acciones</span></th></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr>
@@ -64,7 +66,10 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
                 <td class="items"><ul>{o.items.map((i) => <li>{describe(i)}</li>)}</ul>{o.notes && <span class="sub">{o.notes}</span>}</td>
                 <td class="r total"><strong>{euros(o.total_cents)}</strong></td>
                 <td class="r muted" data-label="material">{euros(o.cost_cents)}</td>
-                <td><DeliveredToggle id={o.id} delivered={o.delivered} paid={o.paid} buyer={o.buyer_name} /></td>
+                <td class="full"><DeliveredToggle id={o.id} delivered={o.delivered} paid={o.paid} buyer={o.buyer_name} /></td>
+                <td class="r">
+                  <button class="linkish" type="button" data-delete={o.paid ? undefined : o.id} data-paid={o.paid ? '' : undefined} data-buyer={o.buyer_name}>Borrar</button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -79,6 +84,15 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
     <p>Confirma con <strong id="unpaid-buyer"></strong> que lo ha pagado. Si ya lo ha hecho, díselo a Tere Cuchet para que lo marque como pagado. Después recarga esta página y podrás marcarlo como entregado.</p>
     <button class="btn" type="button">Entendido</button>
   </dialog>
+
+  <dialog class="popup" id="paid" aria-labelledby="paid-h" closedby="any">
+    <h2 id="paid-h">Este pedido ya está marcado como pagado</h2>
+    <p>Por eso no puedes borrar el pedido de <strong id="paid-buyer"></strong>.</p>
+    <p>Si es un error y no se ha pagado, habla con Tere Cuchet para que lo desmarque. Después recarga esta página y podrás borrarlo.</p>
+    <button class="btn" type="button">Entendido</button>
+  </dialog>
+
+  <DeleteDialog />
 </App>
 
 <script>
@@ -89,6 +103,14 @@ const link = new URL(`/?de=${me.id}`, Astro.url).href;
       e.preventDefault();
       document.getElementById('unpaid-buyer')!.textContent = f.dataset.blocked!;
       unpaid.showModal();
+    }),
+  );
+  const paid = document.querySelector<HTMLDialogElement>('#paid')!;
+  paid.querySelector('button')!.addEventListener('click', () => paid.close());
+  document.querySelectorAll<HTMLButtonElement>('[data-paid]').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.getElementById('paid-buyer')!.textContent = b.dataset.buyer!;
+      paid.showModal();
     }),
   );
   document.querySelector<HTMLButtonElement>('[data-copy]')?.addEventListener('click', async (e) => {

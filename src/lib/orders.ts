@@ -1,4 +1,4 @@
-import { q } from './db.ts';
+import { q, tx } from './db.ts';
 
 export type OrderRow = {
   id: string; seller_id: number; seller_name: string; buyer_name: string; buyer_email: string | null;
@@ -20,6 +20,23 @@ export const listOrders = (where = '', params: unknown[] = []) =>
      order by o.created_at desc`,
     params,
   );
+
+/** With `sellerId`, only deletes that seller's order and only while it is unpaid. */
+export const deleteOrder = (id: string, sellerId: number | null = null) =>
+  tx(async (c) => {
+    const found = await c.query('select 1 from orders where id = $1 and ($2::int is null or (seller_id = $2 and not paid)) for update', [id, sellerId]);
+    if (!found.rowCount) return;
+    // A deleted order gives its units back to the variants that keep count.
+    const { rows } = await c.query('delete from order_items where order_id = $1 returning product_id, variant, qty', [id]);
+    for (const i of rows) {
+      await c.query(
+        `update products set variant_stock = jsonb_set(variant_stock, array[$2::text], to_jsonb((variant_stock->>$2)::int + $3))
+         where id = $1 and variant_stock ? $2`,
+        [i.product_id, i.variant, i.qty],
+      );
+    }
+    await c.query('delete from orders where id = $1', [id]);
+  });
 
 export const describe = (i: OrderRow['items'][number]) =>
   `${i.qty} × ${i.product}${i.variant ? ` ${i.variant.toLowerCase()}` : ''}`;
