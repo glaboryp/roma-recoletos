@@ -1,0 +1,7 @@
+---
+import anton from '@fontsource/anton/files/anton-latin-400-normal.woff2?url';
+import raleway from '@fontsource-variable/raleway/files/raleway-latin-wght-normal.woff2?url';
+---
+<!-- Without this the browser only finds the fonts after reading the CSS, and paints a fallback first. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href={anton} />
+<link rel="preload" as="font" type="font/woff2" crossorigin href={raleway} />

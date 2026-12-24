@@ -1,6 +1,12 @@
 @import '@fontsource/anton/latin-400.css';
 @import '@fontsource-variable/raleway/wght.css';
-@import '@fontsource/gochi-hand/latin-400.css';
+
+/* Not imported from fontsource: with its font-display (swap) the prices flash in another font first. */
+@font-face {
+  font-family: 'Gochi Hand';
+  font-display: block;
+  src: url('@fontsource/gochi-hand/files/gochi-hand-latin-400-normal.woff2') format('woff2');
+}
 
 :root {
   --paper: #f3e5cf;
