@@ -11,6 +11,30 @@ type NewOrder = {
   panelUrl: string;
 };
 
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Mail apps drop stylesheets and web fonts, so the site's colours go inline.
+const layout = (intro: string, body: string, outro: string, button: string, url: string) =>
+  `<div style="background:#f3e5cf;padding:24px 12px;font:16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><div style="max-width:520px;margin:0 auto">
+<p style="margin:0 0 16px;font:bold 28px/1.1 Anton,Arial,sans-serif;text-transform:uppercase;color:#6b1517">¡Rumbo a Roma!</p>
+<p style="margin:0 0 24px">${intro}</p>
+${body}
+<div style="height:16px"></div>
+<p style="margin:0 0 16px">${outro}</p>
+<a href="${esc(url)}" style="display:inline-block;padding:12px 24px;background:#6b1517;color:#f3e5cf;font-weight:bold;text-decoration:none">${button}</a>
+</div></div>`;
+
+const banner = (title: string, color: string) =>
+  `<p style="margin:0 0 10px;padding:8px 16px;background:${color};color:#f3e5cf;font-weight:bold">${title}</p>`;
+
+const box = (content: string) => `<div style="margin:0 0 10px;padding:14px 16px;background:#faf2e4">
+${content}
+</div>`;
+
+const card = (o: Omit<PendingOrder, 'paid'>, notes: string | null = null) => box(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font:bold 16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><tr><td>${esc(o.buyer_name)}</td><td align="right" valign="top" style="padding-left:12px;white-space:nowrap">${euros(o.total_cents)}</td></tr></table>
+${o.buyer_phone ? `<a href="tel:${esc(o.buyer_phone)}" style="color:#4a5573">${esc(o.buyer_phone)}</a>` : ''}
+${o.items.map((i) => `<div>${esc(describe(i))}</div>`).join('')}${notes ? `<div style="margin-top:10px"><b>Comentario:</b> ${esc(notes).replace(/\r?\n/g, '<br>')}</div>` : ''}`);
+
 export function sellerNotice(o: NewOrder) {
   const lines = o.items.map((i) => `· ${i.qty} × ${i.product}${i.variant ? ` (${i.variant})` : ''}`);
   return {
@@ -30,6 +54,14 @@ export function sellerNotice(o: NewOrder) {
       '',
       '¡Rumbo a Roma!',
     ].join('\n'),
+    html: layout(
+      `¡Hola, <b>${esc(o.seller.name.split(' ')[0])}</b>!<br><b>${esc(o.buyer.name)}</b> ha hecho un pedido de tu parte.`,
+      `${banner('Nuevo pedido', '#22304d')}
+${card({ buyer_name: o.buyer.name, buyer_phone: o.buyer.phone, items: o.items, total_cents: o.total }, o.notes)}`,
+      'Lo tienes en tus ventas:',
+      'Ver mis ventas',
+      o.panelUrl,
+    ),
   };
 }
 
@@ -44,12 +76,18 @@ export function soldOutNotice(items: { product: string; variant: string }[], adm
       '',
       `En la tienda ya sale como «No disponible». Si llegan más, cambia las existencias en ${adminUrl}`,
     ].join('\n'),
+    html: layout(
+      'Se acaba de agotar:',
+      `${banner('Agotado', '#6b1517')}
+${box(names.map((n) => `<div><b>${esc(n)}</b></div>`).join(''))}`,
+      'En la tienda ya sale como «No disponible». Si llegan más, cambia las existencias:',
+      'Ver productos',
+      adminUrl,
+    ),
   };
 }
 
 type PendingOrder = Pick<OrderRow, 'buyer_name' | 'buyer_phone' | 'items' | 'total_cents' | 'paid'>;
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function pendingNotice(seller: string, orders: PendingOrder[], panelUrl: string) {
   const name = seller.split(' ')[0];
@@ -85,21 +123,15 @@ export function pendingNotice(seller: string, orders: PendingOrder[], panelUrl: 
       '',
       '¡Rumbo a Roma!',
     ].join('\n'),
-    // Mail apps drop stylesheets and web fonts, so the site's colours go inline.
-    html: `<div style="background:#f3e5cf;padding:24px 12px;font:16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><div style="max-width:520px;margin:0 auto">
-<p style="margin:0 0 16px;font:bold 28px/1.1 Anton,Arial,sans-serif;text-transform:uppercase;color:#6b1517">¡Rumbo a Roma!</p>
-<p style="margin:0 0 24px">¡Hola, <b>${esc(name)}</b>!<br>Estos son tus pedidos sin entregar.</p>
-${sections.map((s) => `<p style="margin:0 0 10px;padding:8px 16px;background:${s.color};color:#f3e5cf;font-weight:bold">${s.title} (${s.list.length})</p>
+    html: layout(
+      `¡Hola, <b>${esc(name)}</b>!<br>Estos son tus pedidos sin entregar.`,
+      sections.map((s) => `${banner(`${s.title} (${s.list.length})`, s.color)}
 ${s.hint && `<p style="margin:0 0 12px">${s.hint}</p>`}
-${s.list.map((o) => `<div style="margin:0 0 10px;padding:14px 16px;background:#faf2e4">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font:bold 16px/1.5 Raleway,Arial,sans-serif;color:#22304d"><tr><td>${esc(o.buyer_name)}</td><td align="right" valign="top" style="padding-left:12px;white-space:nowrap">${euros(o.total_cents)}</td></tr></table>
-${o.buyer_phone ? `<a href="tel:${esc(o.buyer_phone)}" style="color:#4a5573">${esc(o.buyer_phone)}</a>` : ''}
-${o.items.map((i) => `<div>${esc(describe(i))}</div>`).join('')}
-</div>`).join('\n')}
-<div style="height:16px"></div>`).join('\n')}
-<p style="margin:0 0 16px">Si ya has entregado alguno, márcalo en tus ventas:</p>
-<a href="${esc(panelUrl)}" style="display:inline-block;padding:12px 24px;background:#6b1517;color:#f3e5cf;font-weight:bold;text-decoration:none">Ver mis ventas</a>
-</div></div>`,
+${s.list.map((o) => card(o)).join('\n')}`).join('\n<div style="height:16px"></div>\n'),
+      'Si ya has entregado alguno, márcalo en tus ventas:',
+      'Ver mis ventas',
+      panelUrl,
+    ),
   };
 }
 
