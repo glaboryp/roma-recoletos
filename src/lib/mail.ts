@@ -103,14 +103,14 @@ ${o.items.map((i) => `<div>${esc(describe(i))}</div>`).join('')}
   };
 }
 
-// Sends through the Recoletos Gmail account; without credentials (local dev) it does nothing. Tells whether it was sent.
+// Sends through the Recoletos Gmail account; without credentials it does nothing. In local dev every mail goes to that same account, never to real people. Tells whether it was sent.
 async function send(to: string[], mail: { subject: string; text: string; html?: string }, what: string) {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '');
   if (!user || !pass || !to.length) return false;
   try {
     const transport = nodemailer.createTransport({ service: 'gmail', auth: { user, pass }, connectionTimeout: 8000 });
-    await transport.sendMail({ from: `"¡Rumbo a Roma!" <${user}>`, to, ...mail });
+    await transport.sendMail({ from: `"¡Rumbo a Roma!" <${user}>`, to: import.meta.env.DEV ? user : to, ...mail });
     return true;
   } catch (e) {
     // A failed notice must never lose the order, which is already saved.
