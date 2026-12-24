@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import gochi from '@fontsource/gochi-hand/files/gochi-hand-latin-400-normal.woff2?url';
 import { q, tx, type Product, type Person } from '../lib/db.ts';
 import { orderTotals, euros, formatTiers, type Line } from '../lib/pricing.ts';
 import { specimen } from '../lib/muestras.ts';
@@ -85,6 +86,7 @@ if (Astro.request.method === 'POST') {
 const pricing = products.map((p) => ({ id: p.id, name: p.name, unit: unit(p), tiers: p.tiers, cost_cents: 0 }));
 ---
 <Base title="¡Rumbo a Roma! · Fajines y calcetines de Recoletos">
+  <link slot="head" rel="preload" as="font" type="font/woff2" crossorigin href={gochi} />
   <header class="hero">
     <nav class="top" aria-label="Productos">
       <span class="mark">recoletos</span>

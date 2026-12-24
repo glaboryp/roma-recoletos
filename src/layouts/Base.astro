@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import FontPreload from '../components/FontPreload.astro';
 import LandOnAnchor from '../components/LandOnAnchor.astro';
 import Analytics from '@vercel/analytics/astro';
 interface Props { title: string; description?: string }
@@ -17,6 +18,8 @@ const { title, description = 'Fajines y calcetines para pagarnos el viaje a Roma
     <meta property="og:image" content={new URL('/products/0008.webp', Astro.url)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title}</title>
+    <FontPreload />
+    <slot name="head" />
     <LandOnAnchor />
   </head>
   <body>
