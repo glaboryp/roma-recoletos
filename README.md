@@ -3,7 +3,7 @@
 Tienda de fajines y calcetines para el viaje de Semana Santa 2027 del centro universitario Recoletos.
 
 - `/` tienda: se eligen colores y estampados (los packs se calculan solos), datos, de parte de quién vienes, y al enviar se enseña el Bizum.
-- `/panel` cada vendedora ve sus pedidos, lo vendido, el material y lo que le queda para el viaje, y su enlace para WhatsApp (`/?de=<id>` deja elegida a la vendedora).
+- `/panel` cada vendedora ve sus pedidos, lo vendido, el material y lo que le queda para el viaje, y su enlace para WhatsApp (`/?de=<id>` deja elegida a la vendedora). Puede borrar un pedido suyo mientras no esté marcado como pagado.
 - `/admin` gestión: totales por vendedora, marcar cada pedido como pagado a Tere (el número de la web) o fuera (efectivo o a otra persona), borrar pedidos, número de Bizum. `/admin/productos` y `/admin/personas` para editar productos y dar de alta Gmails.
 
 Los días 1 y 15 a las 10:00 cada vendedora con pedidos sin entregar recibe un correo con ellos (`vercel.json` llama a `/api/resumen`). Para mandarlo en otro momento: `vercel schedules invoke resumen-pedidos`.
